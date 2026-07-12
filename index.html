@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="2026년 기준 소규모 환경영향평가 대가산정 웹 계산기">
+  <title>소규모 환경영향평가 대가산정 | 2026</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <noscript>이 계산기를 사용하려면 브라우저에서 JavaScript를 허용해야 합니다.</noscript>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div>
+        <p class="eyebrow">2026 STANDARD COST ESTIMATOR</p>
+        <h1>소규모 환경영향평가 대가산정</h1>
+        <p class="subtitle">대상면적을 입력하면 예상 대가를 확인할 수 있으며, 세부 입력에서 변경한 조건도 간편 산정에 자동 반영됩니다.</p>
+      </div>
+      <div class="header-actions">
+        <button class="button ghost" id="headerToDetailBtn" type="button">전문가용 세부 산정</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="대가산정 메뉴">
+    <button class="tab-button active" data-tab="simple" type="button">간편 산정</button>
+    <button class="tab-button" data-tab="input" type="button">세부 입력</button>
+    <button class="tab-button" data-tab="work" type="button">산정내역</button>
+    <button class="tab-button" data-tab="expense" type="button">직접경비</button>
+    <button class="tab-button" data-tab="result" type="button">결과·출력</button>
+    <button class="tab-button" data-tab="help" type="button">산정기준</button>
+  </nav>
+
+  <main class="container">
+    <section class="tab-panel active simple-estimator" id="tab-simple">
+      <div class="simple-heading">
+        <p class="section-kicker">QUICK ESTIMATE</p>
+        <h2>사업 대상면적을 입력해 주세요</h2>
+        <p>면적을 입력하면 현재 세부 입력조건을 반영한 예상금액을 바로 계산합니다.</p>
+      </div>
+
+      <div class="simple-layout">
+        <article class="simple-input-card">
+          <label class="simple-field" for="simpleArea">
+            <span>소규모 환경영향평가 대상면적</span>
+            <div class="simple-input-wrap">
+              <input id="simpleArea" type="number" min="1" step="1" inputmode="decimal" aria-describedby="simpleAreaHelp">
+              <b>㎡</b>
+            </div>
+            <small id="simpleAreaHelp">사업계획서 또는 인·허가 신청자료에 기재된 평가 대상면적을 입력하세요.</small>
+          </label>
+          <div class="simple-error hidden" id="simpleError" role="alert">0보다 큰 면적을 입력해 주세요.</div>
+        </article>
+
+        <article class="simple-result-card" aria-live="polite">
+          <span class="simple-result-label">예상 대가 · 부가가치세 포함</span>
+          <strong id="simpleEstimateValue">0원</strong>
+          <p id="simpleEstimateBasis">2026년 기준 기본 조건으로 계산한 개략금액입니다.</p>
+          <button class="button primary simple-detail-button" id="goDetailedBtn" type="button">세부 입력 확인·변경</button>
+        </article>
+      </div>
+
+      <article class="simple-notice">
+        <h3>금액 확인 전 꼭 알아두세요</h3>
+        <p><b id="simpleNoticePrimary">현재 세부 입력조건을 반영한 예상금액입니다.</b></p>
+        <p id="simpleNoticeDetail">세부 입력 메뉴에서 조사횟수, 업무항목, 보정계수, 노임단가와 직접경비를 변경하면 간편 산정 금액에도 즉시 반영됩니다.</p>
+        <p>지역적 특성, 현장여건, 추가 검토사항, 사업의 난이도와 협의기관 요구조건에 따라 실제 용역비는 증감될 수 있습니다.</p>
+        <p class="simple-disclaimer">본 결과는 상담 및 예산 검토를 위한 참고자료이며, 최종 계약금액이나 법정 견적을 확정하는 자료가 아닙니다.</p>
+      </article>
+
+      <div class="simple-assumptions" id="simpleConditionChips" aria-label="현재 적용 중인 산정조건"></div>
+    </section>
+
+    <section class="summary-strip hidden" id="detailSummary" aria-label="세부 산정 대가 요약">
+      <article><span>직접인건비</span><strong id="sumDirectLabor">0원</strong></article>
+      <article><span>직접경비</span><strong id="sumDirectExpense">0원</strong></article>
+      <article><span>제경비</span><strong id="sumOverhead">0원</strong></article>
+      <article><span>기술료</span><strong id="sumTechnology">0원</strong></article>
+      <article class="total-card"><span>총 대가(VAT 포함)</span><strong id="sumTotal">0원</strong></article>
+    </section>
+
+    <section class="detail-basis-banner hidden" id="detailBasisBanner" aria-live="polite">
+      <div>
+        <b id="detailBasisTitle">현재 세부 입력조건이 간편 산정에 적용됩니다.</b>
+        <p id="detailBasisText">간편 산정과 세부 산정은 같은 조건과 금액을 사용합니다.</p>
+      </div>
+      <button class="button secondary" id="applySimpleDefaultsBtn" type="button">기본 세팅으로 복원</button>
+    </section>
+
+    <section class="tab-panel" id="tab-input">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">DETAILED INPUT</p>
+          <h2>전문가용 세부 입력</h2>
+        </div>
+        <p>지역 특성, 조사횟수, 보정계수, 노임단가와 직접경비를 반영하여 세부적으로 산정합니다.</p>
+      </div>
+
+      <div class="detail-file-actions no-print">
+        <div>
+          <b>사업별 산정자료 관리</b>
+          <small>입력한 세부조건을 파일로 저장하거나 기존 자료를 불러올 수 있습니다.</small>
+        </div>
+        <div class="inline-actions">
+          <button class="button secondary" id="saveJsonBtn" type="button">산정자료 저장</button>
+          <label class="button secondary file-button">산정자료 불러오기
+            <input id="loadJsonInput" type="file" accept=".json,application/json">
+          </label>
+          <button class="button secondary reset-detail" id="resetBtn" type="button">세부 입력 초기화</button>
+        </div>
+      </div>
+
+      <div id="validationBox" class="notice warning hidden" role="alert"></div>
+
+      <div class="two-column">
+        <article class="panel">
+          <h3>사업 기본정보</h3>
+          <div class="form-grid">
+            <label class="field span-2">
+              <span>사업명</span>
+              <input id="projectName" type="text" placeholder="예: ○○지구 조성사업">
+            </label>
+            <label class="field">
+              <span>대상면적 A (㎡)</span>
+              <input id="area" type="number" min="0" step="1" inputmode="decimal">
+              <small>소규모 환경영향평가 대상면적 기준</small>
+            </label>
+            <label class="field">
+              <span>총공사비 (원)</span>
+              <input id="constructionCost" type="number" min="0" step="1" inputmode="decimal" placeholder="선택 입력">
+              <small>10억 원 미만 사업의 3% 참고액 표시</small>
+            </label>
+            <label class="field">
+              <span>전략환경영향평가를 거친 경우</span>
+              <select id="strategic"><option>아니오</option><option>예</option></select>
+            </label>
+            <label class="field">
+              <span>동·식물상 조사횟수</span>
+              <input id="floraCount" type="number" min="0" step="1">
+              <small>기본 1회 적용 · 표준 2회 대비 조사횟수 ÷ 2 계수 적용</small>
+            </label>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h3>보정계수 적용조건</h3>
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <span><b>㉮ 생태·자연도 1등급/별도관리지역 포함</b><small>동·식물상 업무에 1.20 적용</small></span>
+              <select id="eco"><option>아니오</option><option>예</option></select>
+            </label>
+            <label class="toggle-row">
+              <span><b>㉯ 자연경관심의 대상</b><small>경관 업무에 2.00 적용</small></span>
+              <select id="landscape"><option>아니오</option><option>예</option></select>
+            </label>
+            <label class="toggle-row">
+              <span><b>㉰ 건강영향평가 대상</b><small>대기질·악취·수질·소음진동·위생공중보건에 1.15 적용</small></span>
+              <select id="health"><option>아니오</option><option>예</option></select>
+            </label>
+            <label class="toggle-row">
+              <span><b>㉱ 수질오염총량계획 대상</b><small>수질(지표·지하) 업무에 1.40 적용</small></span>
+              <select id="tmdl"><option>아니오</option><option>예</option></select>
+            </label>
+          </div>
+        </article>
+      </div>
+
+      <div class="two-column lower-grid">
+        <article class="panel">
+          <h3>노임단가 (원/인·일)</h3>
+          <div class="rate-grid">
+            <label class="field"><span>환경영향평가사</span><input id="rateAssessor" type="number" min="0" step="1"></label>
+            <label class="field"><span>특급평가자</span><input id="rateSpecial" type="number" min="0" step="1"></label>
+            <label class="field"><span>고급평가자</span><input id="rateAdvanced" type="number" min="0" step="1"></label>
+            <label class="field"><span>중급평가자</span><input id="rateIntermediate" type="number" min="0" step="1"></label>
+            <label class="field"><span>초급평가자</span><input id="rateJunior" type="number" min="0" step="1"></label>
+          </div>
+          <p class="muted">업로드된 엑셀의 2026년 환경부문 기본값이며, 발주·계약 기준에 따라 수정할 수 있습니다.</p>
+        </article>
+
+        <article class="panel">
+          <h3>대가 산정률 및 반올림</h3>
+          <div class="rate-grid">
+            <label class="field"><span>제경비율 (%)</span><input id="overheadRate" type="number" min="0" step="1"></label>
+            <label class="field"><span>기술료율 (%)</span><input id="techRate" type="number" min="0" step="1"></label>
+            <label class="field"><span>부가가치세율 (%)</span><input id="vatRate" type="number" min="0" step="1"></label>
+            <label class="field"><span>금액 반올림단위</span>
+              <select id="roundUnit">
+                <option value="1">1원</option><option value="10">10원</option>
+                <option value="100">100원</option><option value="1000">1,000원</option>
+              </select>
+            </label>
+          </div>
+          <p class="muted">기술료는 엑셀과 동일하게 ‘직접인건비 + 제경비’를 기준으로 계산합니다.</p>
+        </article>
+      </div>
+
+      <article class="panel coefficient-panel">
+        <h3>현재 적용계수</h3>
+        <div class="coefficient-grid" id="coefficientGrid"></div>
+      </article>
+    </section>
+
+    <section class="tab-panel" id="tab-work">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">STEP 2</p>
+          <h2>기본업무별 산정내역</h2>
+        </div>
+        <p>‘수동포함’을 자동·예·아니오로 조정하여 과업범위를 반영할 수 있습니다.</p>
+      </div>
+
+      <div class="toolbar">
+        <label class="search-field"><span class="sr-only">업무 검색</span><input id="workSearch" type="search" placeholder="코드 또는 업무명 검색"></label>
+        <label><span class="sr-only">표시 조건</span>
+          <select id="workFilter">
+            <option value="all">전체 표시</option>
+            <option value="included">포함 업무만</option>
+            <option value="excluded">제외·별도 업무만</option>
+          </select>
+        </label>
+        <button class="button secondary" id="resetSelectionsBtn" type="button">기본 세팅으로 복원</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table work-table">
+          <thead>
+            <tr>
+              <th>코드</th><th>기본업무</th><th>자동적용</th><th>수동포함</th><th>최종적용</th>
+              <th>환산</th><th>보정</th><th>조사</th><th>최종계수</th>
+              <th>평가사</th><th>특급</th><th>고급</th><th>중급</th><th>초급</th>
+              <th>인·일 소계</th><th>직접인건비</th>
+            </tr>
+          </thead>
+          <tbody id="workTableBody"></tbody>
+          <tfoot id="workTableFoot"></tfoot>
+        </table>
+      </div>
+      <div class="notice info">
+        해양환경은 업로드된 기준과 동일하게 별도 산정 대상으로 표시됩니다. 모델링·측정·분석 등 기준인원수 미포함 업무는 직접경비 또는 별도 대가로 계상하십시오.
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-expense">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">STEP 3</p>
+          <h2>직접경비 입력</h2>
+        </div>
+        <p>수량 × 단가로 계산하며, 행을 추가해 조사·분석·인쇄·출장 등의 비용을 반영할 수 있습니다.</p>
+      </div>
+      <div class="toolbar">
+        <button class="button primary" id="addExpenseBtn" type="button">+ 직접경비 행 추가</button>
+        <button class="button secondary" id="resetExpensesBtn" type="button">기본 항목 복원</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table expense-table">
+          <thead>
+            <tr><th>항목</th><th>구분</th><th>산출근거</th><th>수량</th><th>단위</th><th>단가(원)</th><th>금액(원)</th><th>비고</th><th></th></tr>
+          </thead>
+          <tbody id="expenseTableBody"></tbody>
+          <tfoot><tr><th colspan="6">직접경비 합계</th><th id="expenseTotal">0</th><th colspan="2"></th></tr></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-result">
+      <div class="section-heading no-print">
+        <div>
+          <p class="section-kicker">STEP 4</p>
+          <h2>산정결과 및 출력</h2>
+        </div>
+        <div class="inline-actions">
+          <button class="button secondary" id="exportCsvBtn" type="button">산정내역 CSV</button>
+          <button class="button primary" id="printBtn" type="button">인쇄 / PDF 저장</button>
+        </div>
+      </div>
+
+      <article class="report" id="printReport">
+        <div class="report-header">
+          <div>
+            <p>소규모 환경영향평가</p>
+            <h2>대가 산정서</h2>
+          </div>
+          <span>2026년 기준</span>
+        </div>
+        <dl class="project-meta" id="projectMeta"></dl>
+
+        <div class="report-grid">
+          <section>
+            <h3>등급별 직접인건비</h3>
+            <table class="report-table">
+              <thead><tr><th>등급</th><th>투입인원수(인·일)</th><th>노임단가</th><th>직접인건비</th></tr></thead>
+              <tbody id="gradeResultBody"></tbody>
+              <tfoot id="gradeResultFoot"></tfoot>
+            </table>
+          </section>
+          <section>
+            <h3>대가 요약</h3>
+            <table class="report-table cost-summary" id="costSummaryTable"></table>
+            <div id="constructionReference" class="reference-box hidden"></div>
+          </section>
+        </div>
+
+        <section>
+          <h3>적용계수 및 주요 조건</h3>
+          <div class="report-factors" id="reportFactors"></div>
+        </section>
+
+        <section>
+          <h3>포함 업무 요약</h3>
+          <table class="report-table compact-table">
+            <thead><tr><th>코드</th><th>기본업무</th><th>최종계수</th><th>인·일</th><th>직접인건비</th></tr></thead>
+            <tbody id="includedWorkBody"></tbody>
+          </table>
+        </section>
+
+        <p class="report-note">
+          본 산정서는 업로드된 「소규모 환경영향평가 대가산정 2026년 기준」 엑셀의 계산구조를 웹으로 구현한 참고자료입니다.
+          실제 계약대가는 발주조건, 조사범위, 현장여건, 적용 노임단가 및 관련 기준을 검토하여 확정해야 합니다.
+        </p>
+      </article>
+    </section>
+
+    <section class="tab-panel" id="tab-help">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">REFERENCE</p>
+          <h2>산정기준과 계산식</h2>
+        </div>
+        <p>웹 계산기에 반영된 주요 식과 검토사항입니다.</p>
+      </div>
+      <div class="help-grid">
+        <article class="panel">
+          <h3>환산계수</h3>
+          <dl class="formula-list">
+            <div><dt>① 식</dt><dd>1.00</dd></div>
+            <div><dt>② 대상면적</dt><dd>A≤10,000: 0.25 / 10,000&lt;A≤100,000: (A/100,000)<sup>0.6</sup> / 100,000&lt;A≤1,000,000: (A/100,000)<sup>0.3</sup> / A&gt;1,000,000: 2.00</dd></div>
+            <div><dt>③ 동·식물상</dt><dd>A≤30,000: 0.49 / 30,000&lt;A≤1,000,000: (A/100,000)<sup>0.6</sup> / A&gt;1,000,000: 3.98</dd></div>
+          </dl>
+        </article>
+        <article class="panel">
+          <h3>실비정액가산방식</h3>
+          <dl class="formula-list">
+            <div><dt>직접인건비</dt><dd>등급별 투입인원수 × 노임단가</dd></div>
+            <div><dt>제경비</dt><dd>직접인건비 × 제경비율</dd></div>
+            <div><dt>기술료</dt><dd>(직접인건비 + 제경비) × 기술료율</dd></div>
+            <div><dt>공급가액</dt><dd>직접인건비 + 직접경비 + 제경비 + 기술료</dd></div>
+            <div><dt>총 대가</dt><dd>공급가액 + 부가가치세</dd></div>
+          </dl>
+        </article>
+        <article class="panel">
+          <h3>자동 적용 로직</h3>
+          <ul class="check-list">
+            <li>전략환경영향평가 미실시: Ⅵ 입지의 타당성 포함, Ⅷ 협의내용 반영 여부 제외</li>
+            <li>전략환경영향평가 실시: Ⅵ 제외, Ⅷ 포함</li>
+            <li>동·식물상 조사횟수 계수: 입력횟수 ÷ 2</li>
+            <li>보정계수는 해당 표준품셈 업무행에만 선택 적용</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>출처 및 주의</h3>
+          <ul class="source-list">
+            <li>소규모 환경영향평가 및 사후환경영향조사 대행 표준품셈(2026.01) — 업로드 엑셀 기재 기준</li>
+            <li>엔지니어링 기술자 평균임금: <a href="https://kosis.kr/statHtml/statHtml.do?orgId=372&tblId=TX_37201_A000" target="_blank" rel="noopener">KOSIS</a></li>
+            <li>엔지니어링사업대가의 기준: <a href="https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000252534&chrClsCd=010201" target="_blank" rel="noopener">국가법령정보센터</a></li>
+            <li>분석·모델링·측정 및 특정 전문조사는 품셈 포함 여부를 확인하고 직접경비 또는 별도 대가로 산정</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>간편 산정 결과는 현재 세부 입력조건을 반영한 참고용 금액입니다. 입력자료는 사용자의 브라우저와 사용자가 내려받은 파일에만 저장되며 서버로 전송되지 않습니다.</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="calc-core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
